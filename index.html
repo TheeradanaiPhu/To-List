@@ -1,232 +1,896 @@
+```html
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Post-it To-Do List</title>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<style>
-:root {
-  --bg-color: #f0f2f5;
-  --board-bg: url('1.jpg'); /* พื้นหลัง Light Mode */
-  --card-color: #fff;
-  --text-color: #333;
-  --header-bg: #0077b6;
-  --button-bg: #0077b6;
-  --button-hover: #023e8a;
-  --input-bg: #fff;
-  --input-border: #ccc;
-}
-body.dark {
-  --bg-color: rgba(28,28,28,0.85); /* สีเข้มทับรูป */
-  --board-bg: url('1.jpg'); /* Dark Mode ใช้รูปเดียวกัน */
-  --card-color: #2c2c2c;
-  --text-color: #f5f5f5;
-  --header-bg: #0d3b66;
-  --button-bg: #0d3b66;
-  --button-hover: #073763;
-  --input-bg: #2c2c2c;
-  --input-border: #555;
-}
-body {
-  font-family: 'Kanit', sans-serif;
-  background: var(--bg-color) var(--board-bg) no-repeat center top;
-  background-size: cover;
-  color: var(--text-color);
-  margin: 0;
-  padding: 0;
-  transition: all 0.3s ease;
-}
-header {
-  text-align: center;
-  padding: 20px;
-  background: var(--header-bg);
-  color: var(--text-color);
-  font-size: 24px;
-  font-weight: bold;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-  position: relative;
-  transition: all 0.3s ease;
-}
-header button {
-  position: absolute;
-  right: 20px;
-  top: 20px;
-  background: var(--button-bg);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 6px 10px;
-  cursor: pointer;
-  transition: 0.3s;
-}
-header button:hover { background: var(--button-hover); }
-
-.container { display:flex; max-width:1200px; margin:20px auto; gap:20px; }
-.sidebar { width:250px; display:flex; flex-direction:column; gap:15px; }
-.input-section { display:flex; flex-direction:column; gap:10px; padding:10px; background:var(--card-color); border-radius:10px; box-shadow:0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease; }
-input, select, button { padding:10px; border-radius:8px; border:1px solid var(--input-border); font-size:14px; background-color: var(--input-bg); color: var(--text-color); transition: all 0.3s ease; }
-button.add-btn { background: var(--button-bg); color:white; border:none; cursor:pointer; transition:0.3s;}
-button.add-btn:hover { background: var(--button-hover); transform: translateY(-2px); }
-button.export-btn { background: #06d6a0; color:white; border:none; padding:6px 10px; border-radius:5px; cursor:pointer; transition:0.3s;}
-button.export-btn:hover { background:#04986a; }
-
-.stat-card { background: var(--card-color); padding:10px 15px; border-radius:10px; box-shadow:0 4px 6px rgba(0,0,0,0.1); min-width:120px; text-align:center; transition: all 0.3s ease; }
-.tasks-container { flex:1; display:flex; flex-direction:column; gap:10px; background: var(--card-color); padding:10px; border-radius:10px; transition: all 0.3s ease; }
-#taskList { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:15px; }
-
-.task-card { position:relative; padding:20px 15px 15px 15px; border-radius:6px; box-shadow:0 4px 6px rgba(0,0,0,0.15); transform: rotate(var(--rotate)); cursor:grab; min-height:140px; transition: transform 0.2s ease, background 0.3s; background-color: var(--card-color);}
-.task-card:hover { transform: scale(1.05) rotate(var(--rotate)); z-index:10; }
-.pin { position:absolute; top:-10px; left:50%; transform:translateX(-50%); width:20px; height:20px; background:#e63946; border-radius:50%; box-shadow:0 2px 4px rgba(0,0,0,0.3); border:2px solid white; }
-.task-card h3 { margin:0; font-size:18px; font-weight:bold; color: var(--text-color); }
-.task-card p { margin:5px 0; font-size:14px; color: var(--text-color); }
-.task-card .priority { font-weight:bold; }
-.delete-btn { background:#e63946; border:none; color:white; padding:6px 10px; border-radius:5px; cursor:pointer; margin-top:8px; transition:transform 0.2s;}
-.delete-btn:hover { background:#9d0208; transform: scale(1.05);}
-#chartContainer { width:100%; max-width:300px; margin-top:20px;}
-</style>
-</head>
-<body>
-<header>
-📌 Smart Post-it To-Do List
-<button onclick="toggleDarkMode()"><i class="fa fa-moon"></i></button>
-</header>
-
-<div class="container">
-  <div class="sidebar">
-    <div class="input-section">
-      <input type="text" id="taskInput" placeholder="เพิ่มงานใหม่...">
-      <select id="categorySelect">
-        <option value="ทั่วไป">ทั่วไป</option>
-        <option value="เรียน">เรียน</option>
-        <option value="งานอดิเรก">งานอดิเรก</option>
-      </select>
-      <select id="prioritySelect">
-        <option value="ชิลล์">ชิลล์</option>
-        <option value="ปานกลาง">ปานกลาง</option>
-        <option value="ด่วน">ด่วน</option>
-      </select>
-      <input type="date" id="dueDate">
-      <button class="add-btn" onclick="addTask()">เพิ่มงาน</button>
-      <button class="export-btn" onclick="exportPDF()">Export PDF</button>
-      <input type="text" id="searchInput" placeholder="ค้นหา..." oninput="renderTasks()">
-    </div>
-    <div class="stat-card" id="totalTasks">งานทั้งหมด:0</div>
-    <div class="stat-card" id="generalTasks">ทั่วไป:0</div>
-    <div class="stat-card" id="studyTasks">เรียน:0</div>
-    <div class="stat-card" id="hobbyTasks">งานอดิเรก:0</div>
-    <div id="chartContainer"><canvas id="categoryChart"></canvas></div>
-  </div>
-
-  <div class="tasks-container">
-    <div id="taskList"></div>
-  </div>
-</div>
-
-<script>
-const taskList=document.getElementById("taskList");
-const colors=["#fffa65","#a0e7e5","#b4f8c8","#fbe7c6","#ffc6ff","#caffbf"];
-let tasks=[];
-
-function addTask(){
-  const taskText=document.getElementById("taskInput").value.trim();
-  const category=document.getElementById("categorySelect").value;
-  const priority=document.getElementById("prioritySelect").value;
-  const dueDate=document.getElementById("dueDate").value;
-  if(taskText==="") return;
-  tasks.push({text:taskText,category,priority,dueDate});
-  document.getElementById("taskInput").value="";
-  renderTasks();
-}
-
-function renderTasks(){
-  const search=document.getElementById("searchInput").value.toLowerCase();
-  taskList.innerHTML="";
-  tasks.forEach((task,index)=>{
-    if(!task.text.toLowerCase().includes(search)) return;
-    const card=document.createElement("div");
-    card.classList.add("task-card");
-    const color=colors[Math.floor(Math.random()*colors.length)];
-    const rotation=(Math.random()*6-3)+"deg";
-    card.style.backgroundColor=color;
-    card.style.setProperty("--rotate",rotation);
-    card.setAttribute("draggable",true);
-    card.setAttribute("data-index",index);
-    card.innerHTML=`<div class="pin"></div>
-      <h3>${task.text}</h3>
-      <p>หมวดหมู่: ${task.category}</p>
-      <p class="priority">ความสำคัญ: ${task.priority}</p>
-      <p>ครบกำหนด: ${task.dueDate||'-'}</p>
-      <button class="delete-btn" onclick="deleteTask(${index})">ลบ</button>`;
-    addDragEvents(card);
-    taskList.appendChild(card);
-  });
-  updateStats();
-  updateChart();
-}
-
-function deleteTask(index){ tasks.splice(index,1); renderTasks(); }
-
-function updateStats(){
-  document.getElementById("totalTasks").innerText="งานทั้งหมด: "+tasks.length;
-  document.getElementById("generalTasks").innerText="ทั่วไป: "+tasks.filter(t=>t.category==="ทั่วไป").length;
-  document.getElementById("studyTasks").innerText="เรียน: "+tasks.filter(t=>t.category==="เรียน").length;
-  document.getElementById("hobbyTasks").innerText="งานอดิเรก: "+tasks.filter(t=>t.category==="งานอดิเรก").length;
-}
-
-function toggleDarkMode(){ document.body.classList.toggle("dark"); }
-
-// Drag & Drop
-let dragSrcEl=null;
-function addDragEvents(elem){
-  elem.addEventListener("dragstart",e=>{ dragSrcEl=this; e.dataTransfer.effectAllowed="move"; });
-  elem.addEventListener("dragover",e=>{ e.preventDefault(); return false; });
-  elem.addEventListener("drop",e=>{
-    e.stopPropagation();
-    if(dragSrcEl!=this){
-      const fromIndex=dragSrcEl.getAttribute("data-index");
-      const toIndex=this.getAttribute("data-index");
-      [tasks[fromIndex],tasks[toIndex]]=[tasks[toIndex],tasks[fromIndex]];
-      renderTasks();
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>รักพี่ไอซ์น่า ❤️ — หัวใจดวงใหญ่จากหัวใจดวงเล็ก</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700;800&family=Prompt:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Kanit', 'sans-serif'],
+            display: ['Kanit', 'Prompt', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      color: #ffffff;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
     }
-    return false;
-  });
-}
 
-// Chart
-const ctx=document.getElementById('categoryChart').getContext('2d');
-const categoryChart=new Chart(ctx,{type:'doughnut',data:{labels:['ทั่วไป','เรียน','งานอดิเรก'],datasets:[{data:[0,0,0],backgroundColor:['#fffa65','#a0e7e5','#b4f8c8']}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
-function updateChart(){
-  categoryChart.data.datasets[0].data=[
-    tasks.filter(t=>t.category==="ทั่วไป").length,
-    tasks.filter(t=>t.category==="เรียน").length,
-    tasks.filter(t=>t.category==="งานอดิเรก").length
-  ];
-  categoryChart.update();
-}
+    #heart-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      cursor: pointer;
+    }
 
-// Export PDF แบบ Post-it
-async function exportPDF(){
-  const { jsPDF } = window.jspdf;
-  const pdf=new jsPDF('p','pt','a4');
-  const taskCards=Array.from(document.querySelectorAll('.task-card'));
-  let y=20;
-  for(let i=0;i<taskCards.length;i++){
-    const canvas=await html2canvas(taskCards[i]);
-    const imgData=canvas.toDataURL('image/png');
-    const imgProps=pdf.getImageProperties(imgData);
-    const pdfWidth=pdf.internal.pageSize.getWidth()-40;
-    const pdfHeight=(imgProps.height*pdfWidth)/imgProps.width;
-    if(y+pdfHeight>pdf.internal.pageSize.getHeight()-20){ pdf.addPage(); y=20; }
-    pdf.addImage(imgData,'PNG',20,y,pdfWidth,pdfHeight);
-    y+=pdfHeight+10;
-  }
-  pdf.save('tasks.pdf');
-}
-</script>
+    .hud-glass {
+      background: rgba(14, 10, 14, 0.78);
+      border: 1px solid rgba(255, 45, 85, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .text-glow-crimson {
+      text-shadow:
+        0 0 14px rgba(255, 30, 68, 0.85),
+        0 0 32px rgba(255, 20, 75, 0.55),
+        0 2px 6px rgba(0, 0, 0, 0.95);
+    }
+
+    .subtitle-glow {
+      text-shadow:
+        0 0 12px rgba(255, 110, 150, 0.7),
+        0 2px 6px rgba(0, 0, 0, 0.95);
+    }
+
+    @keyframes modalPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.94) translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .animate-modal-pop {
+      animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-black text-white font-sans">
+  <!-- Fullscreen High-DPI Canvas -->
+  <canvas
+    id="heart-canvas"
+    aria-label="ภาพหัวใจดวงใหญ่ที่ประกอบขึ้นจากหัวใจดวงเล็กๆ หลายดวง พร้อมข้อความ รักพี่ไอซ์น่า"
+  ></canvas>
+
+  <!-- Minimal Top Status Pill -->
+  <header
+    id="top-hud"
+    class="fixed top-3.5 left-1/2 -translate-x-1/2 z-20 transition-opacity duration-300 pointer-events-none"
+  >
+    <div class="hud-glass pointer-events-auto inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold shadow-lg">
+      <span id="status-dot" class="inline-block w-2 h-2 rounded-full bg-[#ff2a55] shadow-[0_0_10px_#ff2a55]"></span>
+      <span id="status-text" class="text-pink-100/90 tracking-wide">กำลังรวมหัวใจให้พี่ไอซ์น่า...</span>
+    </div>
+  </header>
+
+  <!-- Center Confession Text Overlay (Fades in smoothly once hearts assemble) -->
+  <div
+    id="center-confession-overlay"
+    class="fixed inset-0 z-10 flex items-center justify-center pointer-events-none px-6"
+  >
+    <div
+      id="confession-card"
+      class="text-center transition-all duration-700 opacity-0 scale-90 translate-y-2 max-w-[78vw] sm:max-w-md"
+      style="margin-top: -2vh;"
+    >
+      <h1
+        id="display-main-title"
+        class="font-display font-extrabold text-2xl sm:text-4xl md:text-[2.65rem] text-white tracking-tight leading-tight text-glow-crimson"
+      >
+        รักพี่ไอซ์น่า ❤️
+      </h1>
+      <p
+        id="display-subtitle"
+        class="mt-1.5 sm:mt-2 font-medium text-sm sm:text-lg text-pink-200/95 tracking-wide subtitle-glow"
+      >
+        ชอบพี่มากๆ เลยนะครับ
+      </p>
+    </div>
+  </div>
+
+  <!-- Minimalist Bottom Thai Controls -->
+  <footer
+    id="bottom-hud"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-1.5rem)] max-w-md transition-opacity duration-300 pointer-events-none"
+  >
+    <div class="hud-glass pointer-events-auto rounded-full px-3 py-2 shadow-2xl flex items-center justify-center gap-2 sm:gap-2.5">
+      <button
+        id="replay-btn"
+        type="button"
+        class="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#ff1e42] to-[#ff477e] hover:brightness-110 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-[0_0_16px_rgba(255,30,66,0.5)] transition cursor-pointer whitespace-nowrap"
+      >
+        ↻ รวมหัวใจใหม่
+      </button>
+
+      <button
+        id="scatter-toggle-btn"
+        type="button"
+        class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-pink-100 text-xs sm:text-sm font-semibold border border-white/10 transition cursor-pointer whitespace-nowrap"
+      >
+        💥 กระจาย / รวมตัว
+      </button>
+
+      <button
+        id="open-modal-btn"
+        type="button"
+        class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-pink-100 text-xs sm:text-sm font-semibold border border-white/10 transition cursor-pointer whitespace-nowrap"
+      >
+        ✏️ แก้ข้อความ
+      </button>
+    </div>
+  </footer>
+
+  <!-- Customize Confession Message Modal -->
+  <section
+    id="customize-modal"
+    class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="hud-glass animate-modal-pop w-full max-w-sm rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="modal-title" class="font-display text-base sm:text-lg font-bold text-[#ff477e]">
+          ✏️ ปรับแต่งข้อความกลางหัวใจ
+        </h2>
+        <button
+          id="close-modal-btn"
+          type="button"
+          class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center justify-center cursor-pointer transition"
+          aria-label="ปิดหน้าต่าง"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="customize-form" class="space-y-3.5">
+        <div>
+          <label for="input-main-title" class="block text-xs font-semibold text-pink-100/80 mb-1.5">
+            ข้อความหลักกลางหัวใจ
+          </label>
+          <input
+            id="input-main-title"
+            type="text"
+            maxlength="28"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/85 border border-white/20 focus:border-[#ff2a55] focus:outline-none text-sm font-bold text-white"
+            placeholder="เช่น รักพี่ไอซ์น่า ❤️"
+          />
+        </div>
+
+        <div>
+          <label for="input-subtitle" class="block text-xs font-semibold text-pink-100/80 mb-1.5">
+            ข้อความรองด้านล่าง
+          </label>
+          <input
+            id="input-subtitle"
+            type="text"
+            maxlength="42"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/85 border border-white/20 focus:border-[#ff2a55] focus:outline-none text-sm font-medium text-pink-100"
+            placeholder="เช่น ชอบพี่มากๆ เลยนะครับ"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            id="reset-defaults-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white/80 cursor-pointer transition"
+          >
+            ค่าเริ่มต้น
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ff1e42] to-[#ff477e] hover:brightness-110 text-xs sm:text-sm font-bold text-white shadow-[0_0_16px_rgba(255,30,66,0.45)] cursor-pointer transition"
+          >
+            บันทึก & รวมหัวใจ ❤️
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    /**
+     * Giant Heart Assembled from 320+ Glowing Small Vector Hearts & Heart Emojis
+     * Uses exact parametric heart geometry:
+     *   x(t) = 16 * sin^3(t)
+     *   y(t) = 13 * cos(t) - 5 * cos(2t) - 2 * cos(3t) - cos(4t)
+     * Layered across concentric rings + interior fills so the top cleft and bottom tip
+     * are razor-sharp, while leaving a soft breathing space in the core for the Thai message.
+     */
+    const DEFAULTS = {
+      mainTitle: 'รักพี่ไอซ์น่า ❤️',
+      subtitle: 'ชอบพี่มากๆ เลยนะครับ',
+    };
+
+    const HEART_EMOJIS = ['❤️', '💖', '💗', '💕', '💓'];
+
+    const VECTOR_PALETTE = [
+      '#ff1744', // vivid crimson red
+      '#ff2a55', // glowing rose red
+      '#ff477e', // warm pink-rose
+      '#e60026', // deep ruby crimson
+      '#ff5c8a', // soft luminous pink
+      '#ff0a3c', // pure scarlet
+      '#ff7096', // pastel rose highlight
+    ];
+
+    const state = {
+      mainTitle: DEFAULTS.mainTitle,
+      subtitle: DEFAULTS.subtitle,
+      mode: 'assemble', // 'assemble' | 'scatter'
+      particles: [],
+      sparkles: [],
+      width: 0,
+      height: 0,
+      dpr: 1,
+      heartCenterX: 0,
+      heartCenterY: 0,
+      heartUnitScale: 10,
+      elapsed: 0,
+      assembleStartTime: 0,
+      lastTime: 0,
+      beatBoost: 0,
+      pointer: {
+        x: -9999,
+        y: -9999,
+        active: false,
+      },
+      hudVisible: true,
+    };
+
+    const canvas = document.getElementById('heart-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Offscreen sprite cache for ultra-fast 60fps rendering of emojis and glowing vector hearts
+    const spriteCache = new Map();
+
+    /**
+     * Creates a crisp high-DPI cached canvas sprite for either a vector heart or emoji
+     */
+    function getHeartSprite(kind, emojiChar, color, sizePx) {
+      const quantizedSize = Math.max(10, Math.round(sizePx / 2) * 2);
+      const key = `${kind}|${emojiChar}|${color}|${quantizedSize}`;
+      if (spriteCache.has(key)) return spriteCache.get(key);
+
+      const pad = Math.ceil(quantizedSize * 0.65);
+      const dim = quantizedSize + pad * 2;
+      const off = document.createElement('canvas');
+      off.width = dim * state.dpr;
+      off.height = dim * state.dpr;
+      const octx = off.getContext('2d');
+      octx.scale(state.dpr, state.dpr);
+
+      const cx = dim / 2;
+      const cy = dim / 2;
+
+      if (kind === 'emoji') {
+        octx.font = `${quantizedSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.shadowColor = 'rgba(255, 42, 85, 0.55)';
+        octx.shadowBlur = quantizedSize * 0.35;
+        octx.fillText(emojiChar, cx, cy + quantizedSize * 0.04);
+      } else {
+        // Draw smooth bezier vector heart with outer glow and specular highlight
+        const r = quantizedSize * 0.46;
+        octx.save();
+        octx.translate(cx, cy - r * 0.12);
+        octx.beginPath();
+        octx.moveTo(0, r * 0.35);
+        octx.bezierCurveTo(0, -r * 0.35, -r * 1.15, -r * 0.35, -r * 1.15, r * 0.32);
+        octx.bezierCurveTo(-r * 1.15, r * 0.85, -r * 0.45, r * 1.25, 0, r * 1.55);
+        octx.bezierCurveTo(r * 0.45, r * 1.25, r * 1.15, r * 0.85, r * 1.15, r * 0.32);
+        octx.bezierCurveTo(r * 1.15, -r * 0.35, 0, -r * 0.35, 0, r * 0.35);
+        octx.closePath();
+
+        octx.shadowColor = color;
+        octx.shadowBlur = quantizedSize * 0.45;
+        octx.fillStyle = color;
+        octx.fill();
+
+        // Subtle inner glossy highlight on upper-left lobe
+        octx.shadowBlur = 0;
+        octx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        octx.beginPath();
+        octx.ellipse(-r * 0.48, r * 0.18, r * 0.24, r * 0.13, -0.5, 0, Math.PI * 2);
+        octx.fill();
+        octx.restore();
+      }
+
+      const entry = { canvas: off, logicalSize: dim };
+      spriteCache.set(key, entry);
+      return entry;
+    }
+
+    /**
+     * Parametric Heart Equation:
+     * x = 16 sin^3(t)
+     * y = 13 cos(t) - 5 cos(2t) - 2 cos(3t) - cos(4t)
+     * Note: Canvas Y increases downward, so we negate math Y.
+     */
+    function evalParametricHeart(t, radialScale = 1) {
+      const sinT = Math.sin(t);
+      const cosT = Math.cos(t);
+      const rawX = 16 * sinT * sinT * sinT;
+      const rawY =
+        13 * cosT -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t);
+
+      return {
+        nx: rawX * radialScale,
+        ny: -rawY * radialScale,
+      };
+    }
+
+    /**
+     * Generates ~320 target slots forming an unmistakable giant heart silhouette:
+     * - Outer perimeter rings (r = 1.00, 0.92, 0.84) with dense uniform sampling so the
+     *   top V-notch and bottom tip are razor-sharp.
+     * - Concentric inner rings down to r = 0.22 with subtle jitter for lush organic packing.
+     */
+    function buildHeartTargetSlots() {
+      const slots = [];
+
+      // Layer definitions: [radialScale, count, sizeMultiplier, jitterAmount, delayBase]
+      const layers = [
+        [1.0, 96, 0.92, 0.08, 0.0],   // Razor-sharp outer contour
+        [0.91, 76, 1.02, 0.14, 0.12], // Second perimeter ring
+        [0.81, 60, 1.08, 0.2, 0.22],  // Outer-mid ring
+        [0.7, 46, 1.05, 0.24, 0.3],   // Mid ring
+        [0.58, 32, 0.96, 0.25, 0.38], // Inner ring surrounding text
+        [0.44, 18, 0.85, 0.22, 0.45], // Soft halo around confession message
+      ];
+
+      layers.forEach(([rScale, count, sizeMult, jitter, delayBase], layerIdx) => {
+        for (let i = 0; i < count; i++) {
+          // Slight phase offset per ring avoids straight radial spokes
+          const t = ((i + (layerIdx % 2) * 0.5) / count) * Math.PI * 2;
+          const pt = evalParametricHeart(t, rScale);
+
+          const jx = (Math.random() - 0.5) * jitter * 2.2;
+          const jy = (Math.random() - 0.5) * jitter * 2.2;
+
+          // Stagger assembly slightly from top lobes down toward bottom point
+          const verticalOrder = (pt.ny + 17) / 30; // ~0 at top, ~1 at bottom
+          const delay = delayBase + verticalOrder * 0.55 + Math.random() * 0.22;
+
+          slots.push({
+            nx: pt.nx + jx,
+            ny: pt.ny + jy,
+            sizeMult,
+            delay,
+            isPerimeter: layerIdx <= 1,
+          });
+        }
+      });
+
+      return slots;
+    }
+
+    /**
+     * Generates a random scattered position around the outer edges of the viewport
+     */
+    function randomEdgePosition() {
+      const w = state.width;
+      const h = state.height;
+      const edge = Math.floor(Math.random() * 4);
+      const margin = 45;
+
+      if (edge === 0) return { x: Math.random() * w, y: -margin - Math.random() * 80 };
+      if (edge === 1) return { x: w + margin + Math.random() * 80, y: Math.random() * h };
+      if (edge === 2) return { x: Math.random() * w, y: h + margin + Math.random() * 80 };
+      return { x: -margin - Math.random() * 80, y: Math.random() * h };
+    }
+
+    /**
+     * Initializes or updates all 328 small heart particles with spring physics
+     */
+    function initParticles(preserveCurrentPos = false) {
+      const slots = buildHeartTargetSlots();
+      const baseHeartSize = Math.max(11, Math.min(20, state.heartUnitScale * 0.92));
+
+      const nextParticles = slots.map((slot, idx) => {
+        const existing = preserveCurrentPos ? state.particles[idx] : null;
+        const startPos = existing
+          ? { x: existing.x, y: existing.y }
+          : randomEdgePosition();
+
+        const targetX = state.heartCenterX + slot.nx * state.heartUnitScale;
+        const targetY = state.heartCenterY + slot.ny * state.heartUnitScale;
+
+        // Scatter anchor inside screen bounds for "กระจาย" mode
+        const scatterAngle = Math.random() * Math.PI * 2;
+        const scatterDist = 0.32 + Math.random() * 0.16;
+        const scatterX =
+          state.width * 0.5 + Math.cos(scatterAngle) * state.width * scatterDist;
+        const scatterY =
+          state.height * 0.5 + Math.sin(scatterAngle) * state.height * scatterDist;
+
+        // Mix ~68% crisp glowing vector hearts and ~32% rich heart emojis
+        const useEmoji = !slot.isPerimeter && idx % 3 === 0;
+        const kind = existing ? existing.kind : useEmoji ? 'emoji' : 'vector';
+        const emojiChar = existing
+          ? existing.emojiChar
+          : HEART_EMOJIS[idx % HEART_EMOJIS.length];
+        const color = existing
+          ? existing.color
+          : VECTOR_PALETTE[idx % VECTOR_PALETTE.length];
+
+        const sizePx = baseHeartSize * slot.sizeMult * (0.88 + Math.random() * 0.26);
+
+        return {
+          x: startPos.x,
+          y: startPos.y,
+          vx: existing ? existing.vx : 0,
+          vy: existing ? existing.vy : 0,
+          targetX,
+          targetY,
+          nx: slot.nx,
+          ny: slot.ny,
+          scatterX,
+          scatterY,
+          kind,
+          emojiChar,
+          color,
+          sizePx,
+          delay: slot.delay,
+          rotation: existing ? existing.rotation : (Math.random() - 0.5) * 0.5,
+          targetRotation: (Math.random() - 0.5) * 0.28,
+          shimmerPhase: Math.random() * Math.PI * 2,
+          shimmerSpeed: 1.8 + Math.random() * 1.8,
+          driftPhase: Math.random() * Math.PI * 2,
+          stiffness: 0.055 + Math.random() * 0.025,
+          damping: 0.78 + Math.random() * 0.05,
+        };
+      });
+
+      state.particles = nextParticles;
+    }
+
+    /**
+     * Spawns burst sparkles and mini hearts on user tap/click
+     */
+    function spawnTouchSparkles(x, y) {
+      const burstCount = 18;
+      for (let i = 0; i < burstCount; i++) {
+        const angle = (i / burstCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+        const speed = 1.8 + Math.random() * 4.2;
+        state.sparkles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.6,
+          life: 1.0,
+          decay: 0.02 + Math.random() * 0.015,
+          size: 7 + Math.random() * 8,
+          isHeart: i % 2 === 0,
+          color: VECTOR_PALETTE[i % VECTOR_PALETTE.length],
+        });
+      }
+    }
+
+    /**
+     * Responsive High-DPI Canvas Resize
+     */
+    function resizeCanvas(preserveCurrentPos = false) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      state.dpr = dpr;
+      state.width = w;
+      state.height = h;
+
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Parametric heart spans x in [-16, 16] (width 32) and y in [-17, 13] (height 30)
+      const usableW = w * 0.88;
+      const usableH = h * 0.74;
+      state.heartUnitScale = Math.min(usableW / 33, usableH / 31.5);
+      state.heartCenterX = w * 0.5;
+      // Offset Y slightly because top lobes reach -13*scale while bottom tip reaches +17*scale
+      state.heartCenterY = h * 0.485 - state.heartUnitScale * 1.4;
+
+      spriteCache.clear();
+      initParticles(preserveCurrentPos);
+    }
+
+    /**
+     * Replays the full assembly animation from scattered edge hearts
+     */
+    function replayAssembly() {
+      state.mode = 'assemble';
+      state.assembleStartTime = state.elapsed;
+      state.beatBoost = 0;
+
+      state.particles.forEach((p) => {
+        const edge = randomEdgePosition();
+        p.x = edge.x;
+        p.y = edge.y;
+        p.vx = 0;
+        p.vy = 0;
+      });
+
+      updateHudState();
+    }
+
+    /**
+     * Toggles between scattered floating hearts and assembled giant heart
+     */
+    function toggleScatterAssemble() {
+      if (state.mode === 'assemble') {
+        state.mode = 'scatter';
+        state.particles.forEach((p) => {
+          const angle = Math.random() * Math.PI * 2;
+          const radiusX = state.width * (0.26 + Math.random() * 0.2);
+          const radiusY = state.height * (0.26 + Math.random() * 0.2);
+          p.scatterX = state.width * 0.5 + Math.cos(angle) * radiusX;
+          p.scatterY = state.height * 0.5 + Math.sin(angle) * radiusY;
+          p.vx += Math.cos(angle) * 4;
+          p.vy += Math.sin(angle) * 4;
+        });
+      } else {
+        state.mode = 'assemble';
+        state.assembleStartTime = state.elapsed;
+      }
+      updateHudState();
+    }
+
+    /**
+     * Updates top HUD pill & center confession text visibility
+     */
+    function updateHudState() {
+      const statusText = document.getElementById('status-text');
+      const card = document.getElementById('confession-card');
+
+      if (state.mode === 'scatter') {
+        statusText.textContent = 'หัวใจกำลังลอยกระจาย... กดรวมตัวได้เลย ✨';
+        card.classList.add('opacity-0', 'scale-90', 'translate-y-2');
+        card.classList.remove('opacity-100', 'scale-100', 'translate-y-0');
+      } else {
+        const sinceStart = state.elapsed - state.assembleStartTime;
+        if (sinceStart >= 1.15) {
+          statusText.textContent = 'หัวใจดวงใหญ่รวมตัวสำเร็จแล้ว ❤️';
+          card.classList.remove('opacity-0', 'scale-90', 'translate-y-2');
+          card.classList.add('opacity-100', 'scale-100', 'translate-y-0');
+        } else {
+          statusText.textContent = 'กำลังรวมหัวใจให้พี่ไอซ์น่า...';
+          card.classList.add('opacity-0', 'scale-90', 'translate-y-2');
+          card.classList.remove('opacity-100', 'scale-100', 'translate-y-0');
+        }
+      }
+    }
+
+    /**
+     * Computes realistic lub-dub heartbeat scale factor once assembled
+     */
+    function computeHeartbeatScale(timeSec) {
+      // ~72 BPM cycle (period ~0.85s) with double beat (lub-dub)
+      const cycle = (timeSec % 0.9) / 0.9;
+      let lub = Math.exp(-Math.pow((cycle - 0.14) / 0.055, 2)) * 0.048;
+      let dub = Math.exp(-Math.pow((cycle - 0.31) / 0.065, 2)) * 0.032;
+      return 1 + lub + dub + state.beatBoost * 0.065;
+    }
+
+    /**
+     * Main 60fps physics & rendering loop
+     */
+    function animate(timestamp) {
+      if (!state.lastTime) state.lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
+      state.lastTime = timestamp;
+      state.elapsed += dt;
+
+      // Decay tap heartbeat boost
+      state.beatBoost = Math.max(0, state.beatBoost - dt * 2.4);
+
+      const sinceAssemble = state.elapsed - state.assembleStartTime;
+      updateHudState();
+
+      // Clear pure black background
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, state.width, state.height);
+
+      // Subtle warm crimson radial glow behind the assembled giant heart
+      const assemblyMaturity =
+        state.mode === 'assemble' ? Math.min(1, Math.max(0, (sinceAssemble - 0.4) / 1.1)) : 0.15;
+      const beatScale =
+        state.mode === 'assemble' && sinceAssemble > 1.1
+          ? computeHeartbeatScale(state.elapsed)
+          : 1;
+
+      const glowRadius = state.heartUnitScale * 21 * beatScale;
+      const bgGlow = ctx.createRadialGradient(
+        state.heartCenterX,
+        state.heartCenterY + state.heartUnitScale * 1.5,
+        state.heartUnitScale * 1.5,
+        state.heartCenterX,
+        state.heartCenterY + state.heartUnitScale * 1.5,
+        glowRadius
+      );
+      bgGlow.addColorStop(0, `rgba(255, 22, 68, ${(0.22 * assemblyMaturity).toFixed(3)})`);
+      bgGlow.addColorStop(0.55, `rgba(180, 10, 45, ${(0.1 * assemblyMaturity).toFixed(3)})`);
+      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, state.width, state.height);
+
+      // Pointer repulsion radius
+      const repelRadius = Math.max(68, state.heartUnitScale * 5.2);
+
+      // Update & draw all heart particles
+      for (let i = 0; i < state.particles.length; i++) {
+        const p = state.particles[i];
+        p.shimmerPhase += dt * p.shimmerSpeed;
+        p.driftPhase += dt * 1.2;
+
+        let goalX;
+        let goalY;
+
+        if (state.mode === 'assemble') {
+          if (sinceAssemble < p.delay) {
+            // Soft floating while waiting for staggered launch
+            goalX = p.x + Math.cos(p.driftPhase) * 0.4;
+            goalY = p.y + Math.sin(p.driftPhase) * 0.4;
+          } else {
+            // Lock tightly onto pulsing giant heart silhouette
+            goalX = state.heartCenterX + p.nx * state.heartUnitScale * beatScale;
+            goalY = state.heartCenterY + p.ny * state.heartUnitScale * beatScale;
+          }
+        } else {
+          // Gentle floating around scattered positions
+          goalX = p.scatterX + Math.cos(p.driftPhase) * 14;
+          goalY = p.scatterY + Math.sin(p.driftPhase * 0.9) * 14;
+        }
+
+        // Spring force toward goal
+        const ax = (goalX - p.x) * p.stiffness;
+        const ay = (goalY - p.y) * p.stiffness;
+        p.vx = (p.vx + ax) * p.damping;
+        p.vy = (p.vy + ay) * p.damping;
+
+        // Interactive cursor / finger ripple repulsion
+        if (state.pointer.active) {
+          const dx = p.x - state.pointer.x;
+          const dy = p.y - state.pointer.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < repelRadius * repelRadius && distSq > 0.01) {
+            const dist = Math.sqrt(distSq);
+            const force = (1 - dist / repelRadius) * 4.2;
+            p.vx += (dx / dist) * force;
+            p.vy += (dy / dist) * force;
+          }
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // Subtle breathing & shimmer scale per individual tiny heart
+        const shimmerScale = 0.92 + Math.sin(p.shimmerPhase) * 0.1;
+        const renderSize = p.sizePx * shimmerScale;
+        const sprite = getHeartSprite(p.kind, p.emojiChar, p.color, renderSize);
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const dynamicTilt =
+          p.targetRotation + Math.sin(p.shimmerPhase * 0.7) * 0.06 + p.vx * 0.025;
+        ctx.rotate(dynamicTilt);
+        ctx.globalAlpha = 0.86 + Math.sin(p.shimmerPhase) * 0.14;
+        const drawDim = sprite.logicalSize;
+        ctx.drawImage(sprite.canvas, -drawDim / 2, -drawDim / 2, drawDim, drawDim);
+        ctx.restore();
+      }
+
+      // Dark radial backdrop right in the heart's center so Thai text pops with high contrast
+      if (assemblyMaturity > 0.05) {
+        const coreW = state.heartUnitScale * 12.5;
+        const coreH = state.heartUnitScale * 7.5;
+        ctx.save();
+        ctx.translate(state.heartCenterX, state.heartCenterY + state.heartUnitScale * 0.5);
+        ctx.scale(1, coreH / coreW);
+        const coreGrad = ctx.createRadialGradient(0, 0, coreW * 0.12, 0, 0, coreW);
+        coreGrad.addColorStop(0, `rgba(0, 0, 0, ${(0.78 * assemblyMaturity).toFixed(3)})`);
+        coreGrad.addColorStop(0.65, `rgba(0, 0, 0, ${(0.42 * assemblyMaturity).toFixed(3)})`);
+        coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreW, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Update & draw tap burst sparkles
+      for (let i = state.sparkles.length - 1; i >= 0; i--) {
+        const sp = state.sparkles[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.04; // gentle gravity
+        sp.life -= sp.decay;
+
+        if (sp.life <= 0) {
+          state.sparkles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.life);
+        if (sp.isHeart) {
+          const mini = getHeartSprite('vector', '', sp.color, sp.size * sp.life + 6);
+          ctx.drawImage(
+            mini.canvas,
+            sp.x - mini.logicalSize / 2,
+            sp.y - mini.logicalSize / 2,
+            mini.logicalSize,
+            mini.logicalSize
+          );
+        } else {
+          ctx.fillStyle = '#ffd1dc';
+          ctx.shadowColor = '#ff2a55';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size * 0.25 * sp.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    /**
+     * Binds pointer, touch, modal, and control bar events
+     */
+    function bindEvents() {
+      const replayBtn = document.getElementById('replay-btn');
+      const scatterBtn = document.getElementById('scatter-toggle-btn');
+      const openModalBtn = document.getElementById('open-modal-btn');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+      const modal = document.getElementById('customize-modal');
+      const form = document.getElementById('customize-form');
+      const resetBtn = document.getElementById('reset-defaults-btn');
+      const titleInput = document.getElementById('input-main-title');
+      const subtitleInput = document.getElementById('input-subtitle');
+
+      replayBtn.addEventListener('click', () => {
+        replayAssembly();
+      });
+
+      scatterBtn.addEventListener('click', () => {
+        toggleScatterAssemble();
+      });
+
+      openModalBtn.addEventListener('click', () => {
+        titleInput.value = state.mainTitle;
+        subtitleInput.value = state.subtitle;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      closeModalBtn.addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        titleInput.value = DEFAULTS.mainTitle;
+        subtitleInput.value = DEFAULTS.subtitle;
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nextTitle = titleInput.value.trim() || DEFAULTS.mainTitle;
+        const nextSub = subtitleInput.value.trim();
+
+        state.mainTitle = nextTitle;
+        state.subtitle = nextSub;
+
+        document.getElementById('display-main-title').textContent = state.mainTitle;
+        const subEl = document.getElementById('display-subtitle');
+        subEl.textContent = state.subtitle;
+        subEl.style.display = state.subtitle ? 'block' : 'none';
+
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        replayAssembly();
+      });
+
+      // Mouse & Touch interactions on canvas
+      function updatePointer(clientX, clientY) {
+        state.pointer.x = clientX;
+        state.pointer.y = clientY;
+        state.pointer.active = true;
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        updatePointer(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        updatePointer(e.clientX, e.clientY);
+        state.beatBoost = 1.0;
+        spawnTouchSparkles(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        state.pointer.active = false;
+      });
+
+      canvas.addEventListener('pointercancel', () => {
+        state.pointer.active = false;
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        state.pointer.active = false;
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvas(true);
+      });
+    }
+
+    window.addEventListener('load', async () => {
+      try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+      } catch (err) {
+        // Continue if Font Loading API is unavailable
+      }
+      bindEvents();
+      resizeCanvas(false);
+      requestAnimationFrame(animate);
+    });
+  </script>
 </body>
 </html>
+```
